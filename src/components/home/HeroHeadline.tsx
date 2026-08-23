@@ -41,7 +41,7 @@ export function HeroHeadline({
         ))}
       </p>
       <Link
-        href="/once"
+        href="/about"
         className="hero__cta"
         style={showReadMore ? undefined : { visibility: "hidden" }}
         tabIndex={showReadMore ? undefined : -1}
