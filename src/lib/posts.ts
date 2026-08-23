@@ -6,6 +6,45 @@ export type PostCategory = Post["category"];
 
 export const CATEGORIES: PostCategory[] = ["once", "we", "were"];
 
+export const LISTING_PAGE_SIZE = 3;
+
+export async function getPublishedPostsPage(
+  supabase: SupabaseClient<Database>,
+  category: PostCategory,
+  page: number
+): Promise<{ posts: Post[]; totalPages: number }> {
+  // Count first: .range() on an out-of-bounds offset makes PostgREST error
+  // (PGRST103, "Requested range not satisfiable") instead of returning an
+  // empty page, so an out-of-range ?page= would otherwise crash the route.
+  const { count, error: countError } = await supabase
+    .from("posts")
+    .select("*", { count: "exact", head: true })
+    .eq("category", category)
+    .eq("published", true);
+
+  if (countError) throw countError;
+
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / LISTING_PAGE_SIZE));
+  if (!count || page > totalPages) {
+    return { posts: [], totalPages };
+  }
+
+  const from = (page - 1) * LISTING_PAGE_SIZE;
+  const to = from + LISTING_PAGE_SIZE - 1;
+
+  const { data, error } = await supabase
+    .from("posts")
+    .select("*")
+    .eq("category", category)
+    .eq("published", true)
+    .order("date", { ascending: false })
+    .range(from, to);
+
+  if (error) throw error;
+
+  return { posts: data, totalPages };
+}
+
 export async function getPublishedPostsByCategory(
   supabase: SupabaseClient<Database>,
   category: PostCategory

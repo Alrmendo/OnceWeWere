@@ -60,6 +60,30 @@ function extractLeadingHeading(html: string): { heading: string | null; rest: st
   return { heading, rest: html.slice(match.index! + match[0].length) };
 }
 
+/**
+ * For the post-reading page: pulls the leading heading out to stand alone as
+ * the page title, without dropping a leading <img> (unlike the plain-text
+ * preview above, the reading page still needs that image to render in the
+ * body). Only the <h2> tag itself is removed — everything else, including
+ * any image before it, stays in place for buildRenderableBody to render.
+ */
+export function splitLeadingHeadingHtml(html: string): {
+  heading: string | null;
+  bodyHtml: string;
+} {
+  const prefixMatch = html.match(/^\s*(?:<img\b[^>]*>\s*)*/i);
+  const prefix = prefixMatch?.[0] ?? "";
+  const rest = html.slice(prefix.length);
+
+  const headingMatch = rest.match(/^<h2\b[^>]*>([\s\S]*?)<\/h2>/i);
+  if (!headingMatch) return { heading: null, bodyHtml: html };
+
+  const heading = stripTagsToText(headingMatch[1]);
+  if (!heading) return { heading: null, bodyHtml: html };
+
+  return { heading, bodyHtml: prefix + rest.slice(headingMatch[0].length) };
+}
+
 function truncateAtWordBoundary(text: string, max: number): { text: string; truncated: boolean } {
   if (text.length <= max) return { text, truncated: false };
   const slice = text.slice(0, max);

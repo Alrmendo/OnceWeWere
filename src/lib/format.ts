@@ -4,6 +4,13 @@ export function formatPostDate(dateStr: string): string {
   return `${day}/${month}/${yy}`;
 }
 
+export function formatPostDateDotted(dateStr: string): string {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const dd = String(day).padStart(2, "0");
+  const mm = String(month).padStart(2, "0");
+  return `${dd}.${mm}.${year}`;
+}
+
 export function formatPostDateLong(dateStr: string): string {
   const [year, month, day] = dateStr.split("-").map(Number);
   return `${String(day).padStart(2, "0")} tháng ${month}, ${year}`;
