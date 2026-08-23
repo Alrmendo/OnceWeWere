@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getPublishedPostBySlug, CATEGORIES } from "@/lib/posts";
 import type { PostCategory } from "@/lib/posts";
+import { getCommentsForPost } from "@/lib/comments";
 import { buildPostMetadata } from "@/lib/metadata";
 import { sanitizePostBody } from "@/lib/sanitize";
 import { splitLeadingHeadingHtml } from "@/lib/preview";
@@ -13,6 +14,10 @@ import { quicksand } from "@/lib/fonts";
 import { SiteHeader } from "@/components/home/SiteHeader";
 import { HeroCornerDot } from "@/components/home/HeroCorners";
 import { ArrowIcon } from "@/components/home/icons";
+import { ReactionButton } from "@/components/public/ReactionButton";
+import { ShareButton } from "@/components/public/ShareButton";
+import { CommentList } from "@/components/public/CommentList";
+import { CommentForm } from "@/components/public/CommentForm";
 
 type Params = { category: string; slug: string };
 
@@ -51,6 +56,7 @@ export default async function PostPage({
   const post = await getPublishedPostBySlug(supabase, category, slug);
   if (!post) notFound();
 
+  const comments = await getCommentsForPost(supabase, post.id);
   const { heading, bodyHtml } = splitLeadingHeadingHtml(
     sanitizePostBody(post.body)
   );
@@ -92,6 +98,21 @@ export default async function PostPage({
             className="post-reading__body"
             dangerouslySetInnerHTML={{ __html: bodyHtml }}
           />
+
+          <div className="post-actions">
+            <ReactionButton postId={post.id} initialCount={post.reaction_count} />
+            <ShareButton
+              title={`oncewewere · ${heading ?? formatPostDateDotted(post.date)}`}
+            />
+          </div>
+
+          <section className="comments" aria-labelledby="comments-heading">
+            <h2 id="comments-heading" className="comments__heading">
+              Bình luận
+            </h2>
+            <CommentList comments={comments} />
+            <CommentForm postId={post.id} path={`/${category}/${post.slug}`} />
+          </section>
         </article>
       </div>
 

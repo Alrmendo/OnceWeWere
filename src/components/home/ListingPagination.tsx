@@ -6,17 +6,26 @@ function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+function buildHref(category: PostCategory, page: number, query?: string): string {
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  if (query) params.set("q", query);
+  return `/${category}?${params.toString()}`;
+}
+
 export function ListingPagination({
   category,
   page,
   totalPages,
+  query,
 }: {
   category: PostCategory;
   page: number;
   totalPages: number;
+  query?: string;
 }) {
-  const prevHref = page > 1 ? `/${category}?page=${page - 1}` : null;
-  const nextHref = page < totalPages ? `/${category}?page=${page + 1}` : null;
+  const prevHref = page > 1 ? buildHref(category, page - 1, query) : null;
+  const nextHref = page < totalPages ? buildHref(category, page + 1, query) : null;
 
   return (
     <div className="listing__pagination">

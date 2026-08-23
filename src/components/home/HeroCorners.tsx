@@ -1,4 +1,4 @@
-const HERO_CREDIT_LINES = ["ZNghi", "nww_2026"];
+const HERO_CREDIT_LINES = ["ZNghi", "oww_2026"];
 
 /**
  * Decorative marks anchored to the viewport corner with fixed px offsets
@@ -12,7 +12,6 @@ export function HeroCornerDot() {
 export function HeroCornerCredit({ showLabel = true }: { showLabel?: boolean }) {
   return (
     <div className="hero-corner-credit">
-      <span className="hero-corner-credit__rule" aria-hidden="true" />
       {showLabel && (
         <div className="hero-corner-credit__lines">
           {HERO_CREDIT_LINES.map((line) => (
@@ -20,6 +19,7 @@ export function HeroCornerCredit({ showLabel = true }: { showLabel?: boolean }) 
           ))}
         </div>
       )}
+      <span className="hero-corner-credit__rule" aria-hidden="true" />
     </div>
   );
 }

@@ -8,19 +8,33 @@ export const CATEGORIES: PostCategory[] = ["once", "we", "were"];
 
 export const LISTING_PAGE_SIZE = 3;
 
+// Escapes ILIKE's own wildcard syntax (%, _, \) in user-typed search input
+// so e.g. a literal "_" in a query can't accidentally match any character.
+function escapeIlike(value: string): string {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
 export async function getPublishedPostsPage(
   supabase: SupabaseClient<Database>,
   category: PostCategory,
-  page: number
+  page: number,
+  query?: string
 ): Promise<{ posts: Post[]; totalPages: number }> {
-  // Count first: .range() on an out-of-bounds offset makes PostgREST error
-  // (PGRST103, "Requested range not satisfiable") instead of returning an
-  // empty page, so an out-of-range ?page= would otherwise crash the route.
-  const { count, error: countError } = await supabase
+  const trimmedQuery = query?.trim();
+
+  let countQuery = supabase
     .from("posts")
     .select("*", { count: "exact", head: true })
     .eq("category", category)
     .eq("published", true);
+  if (trimmedQuery) {
+    countQuery = countQuery.ilike("body", `%${escapeIlike(trimmedQuery)}%`);
+  }
+
+  // Count first: .range() on an out-of-bounds offset makes PostgREST error
+  // (PGRST103, "Requested range not satisfiable") instead of returning an
+  // empty page, so an out-of-range ?page= would otherwise crash the route.
+  const { count, error: countError } = await countQuery;
 
   if (countError) throw countError;
 
@@ -32,11 +46,16 @@ export async function getPublishedPostsPage(
   const from = (page - 1) * LISTING_PAGE_SIZE;
   const to = from + LISTING_PAGE_SIZE - 1;
 
-  const { data, error } = await supabase
+  let dataQuery = supabase
     .from("posts")
     .select("*")
     .eq("category", category)
-    .eq("published", true)
+    .eq("published", true);
+  if (trimmedQuery) {
+    dataQuery = dataQuery.ilike("body", `%${escapeIlike(trimmedQuery)}%`);
+  }
+
+  const { data, error } = await dataQuery
     .order("date", { ascending: false })
     .range(from, to);
 

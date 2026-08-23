@@ -11,9 +11,9 @@ export const metadata: Metadata = buildCategoryMetadata("we");
 export default async function WePage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, q } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
 
   return (
@@ -32,7 +32,7 @@ export default async function WePage({
 
       <div className={`hero__content ${quicksand.variable}`}>
         <SiteHeader />
-        <PostListing category="we" title="we" page={page} />
+        <PostListing category="we" title="we" page={page} query={q} />
         <HeroCornerDot />
       </div>
     </div>
